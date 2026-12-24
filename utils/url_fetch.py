@@ -27,7 +27,7 @@ def fetch_story_html(url: str) -> str:
             "Install Google Chrome or Chromium before running this script."
         )
 
-    driver = uc.Chrome(headless=False, browser_executable_path=chrome_executable)
+    driver = uc.Chrome(headless=True, browser_executable_path=chrome_executable)
     try:
         driver.get(_build_unwall_url(url, reader_mode=True))
         sleep(10)
@@ -43,7 +43,7 @@ def fetch_html(url: str) -> str:
             "Install Google Chrome or Chromium before running this script."
         )
 
-    driver = uc.Chrome(headless=False, browser_executable_path=chrome_executable)
+    driver = uc.Chrome(headless=True, browser_executable_path=chrome_executable)
     try:
         driver.get(url)
         sleep(10)
