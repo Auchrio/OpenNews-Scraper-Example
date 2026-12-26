@@ -1,0 +1,11 @@
+services:
+  scraper:
+    build: .
+    image: opennews-scraper:latest
+    restart: unless-stopped
+    environment:
+      SCRAPE_SCHEDULE: "${SCRAPE_SCHEDULE-0 6 * * *}"
+      TZ: "${TZ:-UTC}"
+    volumes:
+      - ./output.final:/app/output.final
+      - ./output.temp:/app/output.temp

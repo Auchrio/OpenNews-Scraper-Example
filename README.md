@@ -1,23 +1,25 @@
 # OpenNews-Scraper-Example
 
 ## How it works (NYT Example)
-This script is designed to be run daily, at a set time, it scrapes all stories from https://www.nytimes.com/section/todayspaper and outputs the stories in a Auchrio/OpenNews compatible format.
+This script is designed to be run daily, at a set time, it scrapes all stories from https://www.nytimes.com/section/todayspaper and saves them in an Auchrio/OpenNews compatible source format.
+
+Each story is saved as a single self-contained HTML file with stylesheets, fonts, and images embedded, using the [SingleFile](https://github.com/gildas-lormeau/SingleFile) library (`vendor/singlefile`).
 
 ## Run the example fetcher and processor
 
-The fetcher uses `undetected-chromedriver` to retrieve the sample New York Times article through Unwall and saves the page source to `output.html`. Run the processor afterward to extract the story and images into `output_cleaned.md`.
+The fetcher uses `undetected-chromedriver` to retrieve the sample New York Times article through Unwall and saves the raw page source to `output.html`. Run the processor afterward to save the decoded reader page as a single-file HTML archive in `output_single_file.html`.
 Google Chrome or Chromium must be installed to run the fetcher.
 
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe test.py
-.\.venv\Scripts\python.exe processing.py
+.\.venv\Scripts\python.exe -m utils.url_fetch
+.\.venv\Scripts\python.exe -m utils.single_file
 ```
 
 ## Extract dated New York Times links
 
-Run `utils.link_processing` to extract URLs matching either `https://www.nytimes.com/YYYY/MM/DD/...` or `https://unwall.app/www.nytimes.com/YYYY/MM/DD/...` from `output.html` and save them to `story_links.txt`, one per line. It removes duplicates by article path, ignoring URL query strings and the Unwall prefix. The bundled fetcher currently retrieves a single article, so link extraction requires an input page containing dated article links. The fetcher and story processor are also available under the `utils` package.
+Run `utils.link_processing` to extract URLs matching either `https://www.nytimes.com/YYYY/MM/DD/...` or `https://unwall.app/www.nytimes.com/YYYY/MM/DD/...` from `output.html` and save them to `story_links.txt`, one per line. It removes duplicates by article path, ignoring URL query strings and the Unwall prefix. The bundled fetcher currently retrieves a single article, so link extraction requires an input page containing dated article links. The fetcher and link processor are also available under the `utils` package.
 
 ```powershell
 .\.venv\Scripts\python.exe -m utils.link_processing
@@ -25,16 +27,58 @@ Run `utils.link_processing` to extract URLs matching either `https://www.nytimes
 
 ## Run the multi-story pipeline
 
-Run `main.py` to fetch the configured today's-paper page, save extracted links to `links.temp.txt`, then fetch and convert each linked story to a numbered Markdown file in `output.temp`. The link processor only accepts dated New York Times URLs, so the configured page must contain matching links for story files to be produced.
+Run `main.py` as the single daily command. It:
+
+1. Loads the existing `output.final/manifest.json` if present, so stories from previous runs are kept.
+2. Fetches the today's-paper page, saves extracted links to `links.temp.txt`, and fetches each linked story through Unwall in headless Chrome.
+3. Saves a numbered single-file HTML copy in `output.temp` (`story_001.html`, `story_002.html`, and so on).
+4. Extracts title, byline, preview, publication date, and the first embedded image from each story, and adds new stories to `output.final/stories` and `output.final/images`.
+5. Updates `output.final/manifest.json` after each new story, using atomic file writes.
+
+Duplicate stories are skipped. Each story's original URL is stored in the manifest as `sourceUrl`, and stories are matched by normalized source URL and by title/date. New story IDs are deterministic UUIDs derived from the normalized source URL, so rerunning the script does not add the same story or files again. Fetch failures are logged and do not stop the remaining stories.
+
+The `output.final` directory can be hosted directly as the OpenNews source.
 
 ```powershell
 .\.venv\Scripts\python.exe main.py
 ```
 
-## Build an OpenNews source
+## Docker
 
-Run the source processor after the stories have been saved in `output.temp`. It writes `output.final/manifest.json` and copies each story to a randomly named Markdown file under `output.final/stories`. Metadata repeated in the story header—title, byline, publication date, preview, and thumbnail image—is removed from the copied story body.
+The Docker image includes Python 3.12, Debian Chromium, its matching ChromeDriver, fonts, and cron, so the Linux host does not need Chrome or Python installed.
 
-```powershell
-.\.venv\Scripts\python.exe -m utils.source_processing
+Build and run one scrape:
+
+```sh
+docker build -t opennews-scraper .
+docker run --rm -v "$PWD/output.final:/app/output.final" opennews-scraper
 ```
+
+### Run on a schedule
+
+`docker-compose.yml` runs the container continuously and executes `main.py` on a cron schedule. By default it runs daily at 06:00 UTC and persists `output.final` on the host:
+
+```sh
+docker compose up -d --build
+docker compose logs -f
+```
+
+Configure the schedule and timezone through environment variables:
+
+```sh
+SCRAPE_SCHEDULE="0 5 * * *" TZ="Europe/London" docker compose up -d --build
+```
+
+`SCRAPE_SCHEDULE` accepts a standard cron expression or a special string such as `@daily`. To run once immediately with Compose:
+
+```sh
+SCRAPE_SCHEDULE="" docker compose run --rm scraper
+```
+
+For an external scheduler, invoke a one-shot container from host cron instead:
+
+```cron
+0 6 * * * cd /opt/opennews-scraper && docker compose run --rm -e SCRAPE_SCHEDULE= scraper >> /var/log/opennews-scraper.log 2>&1
+```
+
+Host the persistent `output.final` directory with your HTTP server as the OpenNews source.
