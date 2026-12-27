@@ -82,3 +82,13 @@ For an external scheduler, invoke a one-shot container from host cron instead:
 ```
 
 Host the persistent `output` directory with your HTTP server as the OpenNews source.
+
+### One-command server setup (scraper + hosting)
+
+On a Linux server with Docker and git installed, `setup-opennews.sh` sets up both this scraper and the [OpenNews-Toolkit](https://github.com/Auchrio/OpenNews-Toolkit) host in `~/OpenNews`:
+
+```sh
+bash setup-opennews.sh
+```
+
+It clones (or updates) both repositories, picks a random unused 5-digit port for `onkit serve`, generates a passphrase for proxy mode (plaintext on disk, encrypted responses including the manifest), writes `docker-compose.yml` and `.env`, runs one scrape so `manifest.json` exists, and starts both containers. The scraper then runs daily at 06:00 UTC. Re-running the script keeps the chosen port, passphrase, and scraped stories; override the target directory with `OPENNEW_HOME=/some/dir`.
