@@ -1,3 +1,5 @@
 .venv/
+output/
 output.*/
 *.temp.txt
+__pycache__/

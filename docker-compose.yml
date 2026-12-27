@@ -7,5 +7,4 @@ services:
       SCRAPE_SCHEDULE: "${SCRAPE_SCHEDULE-0 6 * * *}"
       TZ: "${TZ:-UTC}"
     volumes:
-      - ./output.final:/app/output.final
-      - ./output.temp:/app/output.temp
+      - ./output:/app/output

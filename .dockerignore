@@ -4,6 +4,7 @@
 .vscode
 __pycache__
 *.py[cod]
+output
 output.*
 links.temp.txt
 host.py

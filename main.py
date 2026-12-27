@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent
 TODAYSPAPER_URL = "https://www.nytimes.com/section/todayspaper"
 LINKS_FILE = ROOT / "links.temp.txt"
 TEMP_DIR = ROOT / "output.temp"
-OUTPUT_DIR = ROOT / "output.final"
+OUTPUT_DIR = ROOT / "output"
 STORIES_DIR = OUTPUT_DIR / "stories"
 IMAGES_DIR = OUTPUT_DIR / "images"
 MANIFEST_FILE = OUTPUT_DIR / "manifest.json"
@@ -524,7 +524,7 @@ def main() -> None:
             flush=True,
         )
     else:
-        print("Starting a new OpenNews source in output.final", flush=True)
+        print("Starting a new OpenNews source in output", flush=True)
 
     print(f"Fetching today's paper page: {TODAYSPAPER_URL}", flush=True)
     page_html = fetch_html(TODAYSPAPER_URL)

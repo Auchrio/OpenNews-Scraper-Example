@@ -29,15 +29,15 @@ Run `utils.link_processing` to extract URLs matching either `https://www.nytimes
 
 Run `main.py` as the single daily command. It:
 
-1. Loads the existing `output.final/manifest.json` if present, so stories from previous runs are kept.
+1. Loads the existing `output/manifest.json` if present, so stories from previous runs are kept.
 2. Fetches the today's-paper page, saves extracted links to `links.temp.txt`, and fetches each linked story through Unwall in headless Chrome.
 3. Saves a numbered single-file HTML copy in `output.temp` (`story_001.html`, `story_002.html`, and so on).
-4. Extracts title, byline, preview, publication date, and the first embedded image from each story, and adds new stories to `output.final/stories` and `output.final/images`.
-5. Updates `output.final/manifest.json` after each new story, using atomic file writes.
+4. Extracts title, byline, preview, publication date, and the first embedded image from each story, and adds new stories to `output/stories` and `output/images`.
+5. Updates `output/manifest.json` after each new story, using atomic file writes.
 
 Duplicate stories are skipped. Each story's original URL is stored in the manifest as `sourceUrl`, and stories are matched by normalized source URL and by title/date. New story IDs are deterministic UUIDs derived from the normalized source URL, so rerunning the script does not add the same story or files again. Fetch failures are logged and do not stop the remaining stories.
 
-The `output.final` directory can be hosted directly as the OpenNews source.
+The `output` directory can be hosted directly as the OpenNews source.
 
 ```powershell
 .\.venv\Scripts\python.exe main.py
@@ -51,12 +51,12 @@ Build and run one scrape:
 
 ```sh
 docker build -t opennews-scraper .
-docker run --rm -v "$PWD/output.final:/app/output.final" opennews-scraper
+docker run --rm -v "$PWD/output:/app/output" opennews-scraper
 ```
 
 ### Run on a schedule
 
-`docker-compose.yml` runs the container continuously and executes `main.py` on a cron schedule. By default it runs daily at 06:00 UTC and persists `output.final` on the host:
+`docker-compose.yml` runs the container continuously and executes `main.py` on a cron schedule. By default it runs daily at 06:00 UTC and persists `output` on the host. The intermediate `output.temp` directory stays inside the container.
 
 ```sh
 docker compose up -d --build
@@ -81,4 +81,4 @@ For an external scheduler, invoke a one-shot container from host cron instead:
 0 6 * * * cd /opt/opennews-scraper && docker compose run --rm -e SCRAPE_SCHEDULE= scraper >> /var/log/opennews-scraper.log 2>&1
 ```
 
-Host the persistent `output.final` directory with your HTTP server as the OpenNews source.
+Host the persistent `output` directory with your HTTP server as the OpenNews source.

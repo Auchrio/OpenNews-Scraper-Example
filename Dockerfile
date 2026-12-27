@@ -28,9 +28,9 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
-RUN mkdir -p /app/output.temp /app/output.final
+RUN mkdir -p /app/output.temp /app/output
 
-VOLUME ["/app/output.final"]
+VOLUME ["/app/output"]
 
 ENTRYPOINT ["/usr/bin/tini", "--", "/bin/sh", "/app/docker-entrypoint.sh"]
 CMD ["python", "main.py"]
