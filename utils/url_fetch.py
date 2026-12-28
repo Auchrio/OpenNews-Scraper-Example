@@ -323,6 +323,40 @@ def _find_article_frame(driver, timeout: float = 5.0):
         sleep(0.25)
 
 
+def fetch_unwall_frame_html(url: str, headless: bool = True) -> str:
+    """Load a page through Unwall and return the rendered reader frame HTML."""
+    print(
+        f"    Launching Chrome ({'headless' if headless else 'headed'})...",
+        flush=True,
+    )
+    driver = create_driver(headless=headless)
+    try:
+        unwall_url = _build_unwall_url(url)
+        print(f"    Opening {unwall_url}", flush=True)
+        started = monotonic()
+        driver.get(unwall_url)
+        state = _wait_for_article_page(driver)
+        elapsed = monotonic() - started
+        print(
+            f"    Page rendered in {elapsed:.2f}s "
+            f"(title: {state.get('title', '')})",
+            flush=True,
+        )
+        frame = _find_article_frame(driver)
+        if frame is None:
+            raise RuntimeError("Could not find the UnWall article frame")
+        driver.switch_to.frame(frame)
+        html = driver.execute_script(
+            "return document.documentElement "
+            "? document.documentElement.outerHTML : ''"
+        )
+        if not isinstance(html, str) or not html:
+            raise RuntimeError("Could not read the UnWall article frame")
+        return html
+    finally:
+        driver.quit()
+
+
 def fetch_story_single_file(url: str, headless: bool = True) -> str:
     print(
         f"    Launching Chrome ({'headless' if headless else 'headed'})...",
